@@ -1,0 +1,11 @@
+// Written by Scripts/Assets/make_terrain.py. Id, face centre (m), ground height (m).
+{TEXT("near_plate"), {80, 7, 1.343}, -0.257},
+{TEXT("near_ring"), {120, -16, 1.734}, 0.134},
+{TEXT("mid_square"), {200, 24, 1.503}, -0.197},
+{TEXT("mid_shuttle"), {250, -10, 1.682}, -0.118},
+{TEXT("robot_a"), {150, -38, 0.134}, 0.134},
+{TEXT("robot_b"), {300, 44, -0.009}, -0.009},
+{TEXT("far_plate"), {350, 4, 1.614}, -0.386},
+{TEXT("far_ring"), {430, -36, 2.294}, 0.294},
+{TEXT("ridge_plate"), {500, 52, 2.171}, -0.029},
+{TEXT("long_plate"), {600, 10, 2.782}, 0.382},

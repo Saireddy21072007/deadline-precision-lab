@@ -1,0 +1,7 @@
+* text=auto
+*.uasset binary
+*.umap binary
+*.fbx binary
+*.wav binary
+*.png binary
+*.r16 binary
