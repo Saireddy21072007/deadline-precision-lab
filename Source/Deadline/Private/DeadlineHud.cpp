@@ -20,32 +20,39 @@ bool FullHud()
     return !S || S->HudMode == EDeadlineHud::Full;
 }
 
-// Keys for the first needle that matches an action name, from the bindings in force right now.
-FString KeysFor(const TCHAR* First, const TCHAR* Second = nullptr)
+// Short names keep the prompt row on one line.
+FString KeyName(const FKey& Key)
+{
+    static const TMap<FKey, FString> Short = {
+        {EKeys::LeftMouseButton, TEXT("Left click")}, {EKeys::RightMouseButton, TEXT("Right click")},
+        {EKeys::MouseScrollUp, TEXT("Wheel")}, {EKeys::MouseScrollDown, TEXT("Wheel")},
+        {EKeys::Gamepad_LeftTrigger, TEXT("LT")}, {EKeys::Gamepad_RightTrigger, TEXT("RT")},
+        {EKeys::Gamepad_LeftShoulder, TEXT("LB")}, {EKeys::Gamepad_RightShoulder, TEXT("RB")},
+        {EKeys::Gamepad_DPad_Up, TEXT("D-pad up")}, {EKeys::Gamepad_DPad_Down, TEXT("down")},
+        {EKeys::Gamepad_FaceButton_Bottom, TEXT("A")}, {EKeys::Gamepad_FaceButton_Right, TEXT("B")},
+        {EKeys::Gamepad_FaceButton_Left, TEXT("X")}, {EKeys::Gamepad_FaceButton_Top, TEXT("Y")},
+        {EKeys::Gamepad_Special_Left, TEXT("View")}, {EKeys::Gamepad_Special_Right, TEXT("Menu")}};
+    const FString* Name = Short.Find(Key);
+    return Name ? *Name : Key.GetDisplayName(false).ToString();
+}
+
+// Keys for every action whose name contains the needle, from the bindings and the device in use right now.
+FString KeysFor(const TCHAR* Needle, bool bGamepad)
 {
     const TMap<FName, FKey>& Defaults = ADeadlineController::DefaultBindings();
     const UDeadlineSettings* Settings = UDeadlineSettings::Get();
-    TArray<FName> Slots;
-    Defaults.GetKeys(Slots);
-    Slots.Sort([](const FName& A, const FName& B) { return A.ToString() < B.ToString(); });
-    for (const TCHAR* Needle : {First, Second})
+    TArray<FString> Names;
+    for (const TPair<FName, FKey>& Entry : Defaults)
     {
-        if (!Needle) continue;
-        TArray<FString> Names;
-        for (const FName& Slot : Slots)
-        {
-            FString Action, Device;
-            if (!Slot.ToString().Split(TEXT("."), &Action, &Device)) Action = Slot.ToString();
-            if (!Action.Contains(Needle, ESearchCase::IgnoreCase)) continue;
-            FKey Key = Defaults[Slot];
-            if (Settings)
-                if (const FKey* Override = Settings->Bindings.Find(Slot)) Key = *Override;
-            if (Key.IsValid()) Names.AddUnique(Key.GetDisplayName(false).ToString());
-        }
-        if (Names.Num() > 3) Names.SetNum(3);
-        if (Names.Num() > 0) return FString::Join(Names, TEXT(" / "));
+        FString Action, Device;
+        if (!Entry.Key.ToString().Split(TEXT("."), &Action, &Device)) continue;
+        if (!Action.Contains(Needle) || (Device == TEXT("Gamepad")) != bGamepad) continue;
+        FKey Key = Entry.Value;
+        if (Settings)
+            if (const FKey* Override = Settings->Bindings.Find(Entry.Key)) Key = *Override;
+        if (Key.IsValid()) Names.AddUnique(KeyName(Key));
     }
-    return FString();
+    return FString::Join(Names, TEXT(" / "));
 }
 
 bool ReadWind(const K::FCtx& Ctx, double& Speed, double& Relative)
@@ -119,7 +126,7 @@ TSharedRef<SWidget> UDeadlineUI::BuildHud()
     {
         const ADeadlineFlow* F = Reader.Flow();
         if (!F) return FText::GetEmpty();
-        const int32 Number = F->ShotsTaken + 1;
+        const int32 Number = F->ShotsTaken + (F->Phase == EDeadlinePhase::Results ? 0 : 1);
         return F->Station.ShotLimit > 0 ? K::Plain(FString::Printf(TEXT("Attempt %d of %d"), FMath::Min(Number, F->Station.ShotLimit), F->Station.ShotLimit))
                                         : K::Plain(FString::Printf(TEXT("Attempt %d"), Number));
     }, Body, Muted), Tight);
@@ -180,19 +187,21 @@ TSharedRef<SWidget> UDeadlineUI::BuildHud()
     }, Body, Ink), Tight);
 
     // Contextual prompts from the bindings in force.
-    struct FPrompt { const TCHAR* First; const TCHAR* Second; const TCHAR* Label; int32 When; };
+    const ADeadlineController* Owner = Cast<ADeadlineController>(GetOwningPlayer());
+    const bool bPad = Owner && Owner->bUsingGamepad;
+    struct FPrompt { const TCHAR* Action; const TCHAR* Label; int32 When; };
     const FPrompt Prompts[] = {
-        {TEXT("Optic"), TEXT("Scope"), TEXT("Scope"), 0},
-        {TEXT("Focus"), nullptr, TEXT("Focus"), 2},
-        {TEXT("Zoom"), TEXT("Magnif"), TEXT("Magnification"), 2},
-        {TEXT("Marker"), nullptr, TEXT("Place marker"), 2},
-        {TEXT("Launch"), TEXT("Fire"), TEXT("Fire"), 2},
-        {TEXT("Weather"), nullptr, TEXT("Weather"), 1},
-        {TEXT("Pause"), nullptr, TEXT("Pause"), 0}};
+        {TEXT("Optic"), TEXT("Scope"), 0},
+        {TEXT("Focus"), TEXT("Focus"), 2},
+        {TEXT("Zoom"), TEXT("Zoom"), 2},
+        {TEXT("Marker"), TEXT("Place marker"), 2},
+        {TEXT("Launch"), TEXT("Fire"), 2},
+        {TEXT("Weather"), TEXT("Weather"), 1},
+        {TEXT("Pause"), TEXT("Pause"), 0}};
     K::FRow PromptRow;
     for (const FPrompt& P : Prompts)
     {
-        const FString Keys = KeysFor(P.First, P.Second);
+        const FString Keys = KeysFor(P.Action, bPad);
         if (Keys.IsEmpty()) continue;
         const int32 When = P.When;
         const TSharedRef<SWidget> One = SNew(SHorizontalBox)
@@ -211,10 +220,10 @@ TSharedRef<SWidget> UDeadlineUI::BuildHud()
     Bottom.Add(K::Panel(Strip.Done(), FMargin(Edge, Gap)), Gap);
 
     // Guided steps for the field training station.
-    const FString OpticKeys = KeysFor(TEXT("Optic"), TEXT("Scope"));
-    const FString FocusKeys = KeysFor(TEXT("Focus"));
-    const FString MarkerKeys = KeysFor(TEXT("Marker"));
-    const FString LaunchKeys = KeysFor(TEXT("Launch"), TEXT("Fire"));
+    const FString OpticKeys = KeysFor(TEXT("Optic"), bPad);
+    const FString FocusKeys = KeysFor(TEXT("Focus"), bPad);
+    const FString MarkerKeys = KeysFor(TEXT("Marker"), bPad);
+    const FString LaunchKeys = KeysFor(TEXT("Launch"), bPad);
     const auto Hint = [](const TCHAR* Lead_, const FString& Keys) { return Keys.IsEmpty() ? FString(Lead_) : FString::Printf(TEXT("%s Press %s."), Lead_, *Keys); };
     const TArray<TPair<FString, FString>> Steps = {
         {TEXT("Look around"), TEXT("Move the mouse or the right stick.")},

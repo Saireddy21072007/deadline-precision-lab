@@ -18,7 +18,7 @@ import strip_paths  # noqa: E402
 MESHES = ROOT / "RawAssets/Meshes"
 TEX = ROOT / "RawAssets/Textures"
 GLOW = {"GlowCyan": (0.10, 0.75, 1.0), "GlowAmber": (1.0, 0.45, 0.08)}
-CARDS = {"PineBranch", "GrassBlades", "Shrub"}
+CARDS = {"PineBranch", "GrassBlades", "Shrub", "TreeFarA", "TreeFarB"}
 
 
 def reset():

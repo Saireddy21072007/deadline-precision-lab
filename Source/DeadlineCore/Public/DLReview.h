@@ -95,15 +95,16 @@ inline ShotReview ReviewShot(const ProjectileSettings& P, const WindField& W, co
 		[](const Contribution& A, const Contribution& B) { return A.Shift.Distance() > B.Shift.Distance(); });
 
 	auto Num = [](double V) { const long T = std::lround(std::fabs(V) * 10); return std::to_string(T / 10) + "." + std::to_string(T % 10); };
+	auto Length = [&Num](double V) { return std::fabs(V) < 1 ? std::to_string(std::lround(std::fabs(V) * 100)) + " cm" : Num(V) + " metres"; };
 	auto Side = [](double V) { return V >= 0 ? "right" : "left"; };
 
-	Out.Headline = Actual.Hit ? "Hit, " + Num(Actual.Impact.Distance()) + " metres from the centre."
-		: "Missed the centre by " + Num(Actual.Impact.Distance()) + " metres.";
+	Out.Headline = Actual.Hit ? "Hit, " + Length(Actual.Impact.Distance()) + " from the centre."
+		: "Missed the centre by " + Length(Actual.Impact.Distance()) + ".";
 	std::string& E = Out.Explanation;
 	if (HasPrediction)
 	{
 		const double Err = FacePoint{Actual.Impact.Right - Predicted.Right, Actual.Impact.Up - Predicted.Up}.Distance();
-		E = Err < 0.3 ? "Your prediction matched the result. " : "Your prediction was " + Num(Err) + " metres from the result. ";
+		E = Err < 0.3 ? "Your prediction matched the result. " : "Your prediction was " + Length(Err) + " from the result. ";
 	}
 	for (const Contribution& C : Out.Causes)
 	{
@@ -112,7 +113,7 @@ inline ShotReview ReviewShot(const ProjectileSettings& P, const WindField& W, co
 		switch (C.What)
 		{
 		case Cause::Aim:
-			E += "You aimed " + Num(C.Shift.Distance()) + " metres from the target's centre. ";
+			E += "You aimed " + Length(C.Shift.Distance()) + " from the target's centre. ";
 			break;
 		case Cause::Wind:
 			if (std::fabs(R) >= 0.05)

@@ -88,6 +88,8 @@ ADeadlineEnvironment::ADeadlineEnvironment()
     Post.AutoExposureMinBrightness = 0.5f;
     Post.bOverride_AutoExposureMaxBrightness = true;
     Post.AutoExposureMaxBrightness = 1.6f;
+    Post.bOverride_AutoExposureBias = true;
+    Post.AutoExposureBias = -0.1f;  // keeps sunlit stone and grass below white
     Post.bOverride_MotionBlurAmount = true;
     Post.MotionBlurAmount = 0;
 
@@ -221,19 +223,19 @@ void ADeadlineEnvironment::UpdateLighting(double Hour, const dl::WeatherState& W
     const float Daylight = static_cast<float>(FMath::Clamp(Elevation / 12, 0.0, 1.0));
     const float Warmth = static_cast<float>(FMath::Clamp(Elevation / 28, 0.0, 1.0));
     const FLinearColor Colour = bDay
-        ? FMath::Lerp(FLinearColor(1.f, 0.52f, 0.28f), FLinearColor(1.f, 0.96f, 0.9f), Warmth)
+        ? FMath::Lerp(FLinearColor(1.f, 0.70f, 0.48f), FLinearColor(1.f, 0.96f, 0.9f), Warmth)
         : FLinearColor(0.45f, 0.58f, 0.95f);
-    const float Base = bDay ? FMath::Lerp(0.35f, 6.f, Daylight) : 0.35f;
+    const float Base = bDay ? FMath::Lerp(0.35f, 6.f, Daylight) : 1.1f;
     Sun->SetLightColor(Colour);
     Sun->SetIntensity(Base * (1.f - 0.75f * Cover) + Pulse * 12.f);
-    Sky->SetIntensity((bDay ? FMath::Lerp(0.8f, 1.f, Daylight) : 0.7f) + Pulse * 3.f);
+    Sky->SetIntensity((bDay ? FMath::Lerp(0.8f, 1.f, Daylight) : 1.6f) + Pulse * 3.f);
 
     // Light haze in clear air; the squared term thickens real fog without greying out the valley otherwise.
     const float Density = static_cast<float>(FMath::Clamp(
-        6.0 / FMath::Max(Weather.Visibility, 1.0) + 0.1 * Weather.FogDensity * Weather.FogDensity, 0.002, 0.12));
+        2.0 / FMath::Max(Weather.Visibility, 1.0) + 0.1 * Weather.FogDensity * Weather.FogDensity, 0.0008, 0.12));
     Fog->SetFogDensity(Density);
     Fog->SetFogHeightFalloff(0.03f);
-    const float Grey = bDay ? FMath::Lerp(0.08f, 0.45f, Daylight) : 0.015f;
+    const float Grey = bDay ? FMath::Lerp(0.08f, 0.45f, Daylight) : 0.03f;
     Fog->SetFogInscatteringColor(FLinearColor(Grey * 0.85f, Grey * 0.95f, Grey * 1.1f));
     Fog->SetVolumetricFog(Weather.FogDensity > 0.25);
     Clouds->SetVisibility(Cover > 0.3f);

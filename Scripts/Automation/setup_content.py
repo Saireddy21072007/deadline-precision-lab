@@ -15,7 +15,8 @@ MEL = unreal.MaterialEditingLibrary
 EAL = unreal.EditorAssetLibrary
 MP = unreal.MaterialProperty
 SURFACES = ["Bark", "Cloth", "Dirt", "Graphite", "Grass", "PaintOrange", "PaintWhite", "Polymer", "Rock", "RockA", "RockB", "RockC", "Snow", "Steel", "Wood"]
-CARDS = ["PineBranch", "GrassBlades", "Shrub"]
+CARDS = {"PineBranch": (1.0, (1, 1, 1, 1)), "TreeFarA": (1.0, (.9, .95, .9, 1)), "TreeFarB": (1.0, (.9, .95, .9, 1)),  # sway, tint
+         "GrassBlades": (.45, (.80, .86, .70, 1)), "Shrub": (.5, (.52, .60, .50, 1))}
 LOOPS = ("Wind", "Leaves", "Rain", "Insects", "Stream", "MusicMenu")
 SPAN = 100.0
 TAG = "DeadlineGenerated"
@@ -316,17 +317,24 @@ def terrain_material(name, far):
     else:
         splat = g.node(unreal.MaterialExpressionTextureSample, texture=load("/Game/Textures/T_TerrainMask"),
                        sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
-    c = two_scales("T_Dirt_D", 4.5, 32)
+    c = g.mul(two_scales("T_Dirt_D", 4.5, 32), g.const(.72))
     c = g.lerp(c, two_scales("T_Grass_D", 6.5, 58), (splat, "R"))
     c = g.lerp(c, rock, (splat, "G"))
     c = g.lerp(c, g.texture("", "T_Snow_D", plane("XY", 20), False), (splat, "B"))
     g.out(c, MP.MP_BASE_COLOR)
     g.out(g.lerp(g.const(.93), g.const(.62), (splat, "B")), MP.MP_ROUGHNESS)
     g.out(g.const(.25), MP.MP_SPECULAR)
-    if not far:  # projected detail, so tangent space lies along world X and Y
-        flat = g.node(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(0, 0, 1, 0))
-        n = g.lerp(g.texture("", "T_Dirt_N", plane("XY", 4.5), False), g.texture("", "T_Grass_N", plane("XY", 6.5), False), (splat, "R"))
-        g.out(g.lerp(n, flat, (splat, "G")), MP.MP_NORMAL)
+    # Bend the smooth terrain normal in world space, along the same planes the colours are projected on.
+    g.mat.set_editor_property("tangent_space_normal", False)
+    ground = g.texture("", "T_Grass_N", plane("XY", 6.5), False)
+    detail = dict(G=ground, X=g.texture("", "T_Rock_N", plane("XZ", 22), False), Y=g.texture("", "T_Rock_N", plane("YZ", 22), False),
+                  XW=g.texture("", "T_Rock_N", plane("XZ", 190), False), YW=g.texture("", "T_Rock_N", plane("YZ", 190), False))
+    g.out(g.custom("""
+float2 x = X.xy + 1.6 * XW.xy, y = Y.xy + 1.6 * YW.xy;
+float3 rock = lerp(float3(x.x, 0, x.y), float3(0, y.x, y.y), Side);
+float3 bend = lerp(float3(G.xy, 0), rock, Mask);
+return normalize(N + bend * 0.8);
+""", 3, N=nrm, Side=side, Mask=(splat, "G"), **detail), MP.MP_NORMAL)
     return g.finish()
 
 
@@ -352,7 +360,7 @@ def build_materials():
     target_material()
     slots = {f"M_{n}": instance(f"MI_{n}", surface, dict(BaseColour=f"T_{n}_D", Normal=f"T_{n}_N", ORM=f"T_{n}_ORM")) for n in SURFACES}
     slots["M_Bark"], slots["M_Cloth"] = bark_material(wind), cloth_material(wind)
-    slots.update({f"M_{n}": instance(f"MI_{n}", foliage, dict(BaseColour=f"T_{n}_D"), dict(SwayAmount=a)) for n, a in zip(CARDS, (1.0, .45, .5))})
+    slots.update({f"M_{n}": instance(f"MI_{n}", foliage, dict(BaseColour=f"T_{n}_D"), dict(SwayAmount=sway_by), dict(Tint=tint)) for n, (sway_by, tint) in CARDS.items()})
     slots["M_GlowCyan"] = instance("MI_GlowCyan", glint, None, dict(Intensity=6), dict(Tint=(.10, .75, 1, 1)))
     slots["M_GlowAmber"] = instance("MI_GlowAmber", glint, None, dict(Intensity=6), dict(Tint=(1, .45, .08, 1)))
     slots["M_Rubber"] = instance("MI_Rubber", plain)
@@ -411,9 +419,15 @@ def import_meshes(slots):
             raise RuntimeError(f"{f.stem} landed at {got}, expected {[w * SPAN for w in want]}: FBX axes were converted differently")
 
     lods = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
-    for tree in ("SM_Pine_A", "SM_Pine_B"):
-        if lods.set_lod_from_static_mesh(load(f"/Game/Meshes/{tree}"), 1, load(f"/Game/Meshes/{tree}_LOD1"), 0, True) < 0:
+    for tree, far in (("SM_Pine_A", "M_TreeFarA"), ("SM_Pine_B", "M_TreeFarB")):
+        mesh = load(f"/Game/Meshes/{tree}")
+        if lods.set_lod_from_static_mesh(mesh, 1, load(f"/Game/Meshes/{tree}_LOD1"), 0, True) < 0:
             raise RuntimeError(f"Could not add the distant version of {tree}")
+        # The copied section points at the first slot, which is bark, so give it its own.
+        index = mesh.get_material_index(mesh.add_material(slots[far]))
+        lods.set_lod_material_slot(mesh, index, 1, 0)
+        if lods.get_lod_material_slot(mesh, 1, 0) != index:
+            raise RuntimeError(f"Could not set the distant material of {tree}")
 
 
 # ---- level --------------------------------------------------------------------------

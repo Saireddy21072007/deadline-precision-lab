@@ -17,6 +17,7 @@
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/SOverlay.h"
+#include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/Text/STextBlock.h"
 
 using namespace DeadlineStyle;
@@ -276,7 +277,7 @@ TSharedRef<SWidget> Slider(const FCtx& Ctx, TFunction<float()> Get, TFunction<vo
 TSharedRef<SWidget> Choice(const FCtx& Ctx, const TArray<FText>& Options, TFunction<int32()> Get, TFunction<void(int32)> Set,
     TFunction<bool()> Enabled)
 {
-    FRow Row;
+    const TSharedRef<SWrapBox> Row = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(Tight, Tight));
     for (int32 I = 0; I < Options.Num(); ++I)
     {
         FButtonSpec Spec;
@@ -285,9 +286,9 @@ TSharedRef<SWidget> Choice(const FCtx& Ctx, const TArray<FText>& Options, TFunct
         Spec.Enabled = Enabled;
         Spec.Selected = [Get, I]() { return Get() == I; };
         Spec.OnClick = [Set, I]() { Set(I); };
-        Row.Add(Button(Ctx, Spec), Tight);
+        Row->AddSlot()[Button(Ctx, Spec)];
     }
-    return Row.Done();
+    return Row;
 }
 
 TSharedRef<SWidget> Toggle(const FCtx& Ctx, TFunction<bool()> Get, TFunction<void(bool)> Set)

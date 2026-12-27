@@ -219,6 +219,12 @@ void ADeadlineController::HandleInput(const FInputActionValue& Value, FName Slot
     const FString Verb = DeadlineInput::Verb(Slot);
     const EDeadlineScreen Screen = UI ? UI->Screen() : EDeadlineScreen::Hud;
     const bool bHud = Screen == EDeadlineScreen::Hud;
+    const bool bPad = Slot.ToString().EndsWith(TEXT(".Gamepad"));
+    if (bPad != bUsingGamepad)
+    {
+        bUsingGamepad = bPad;
+        if (UI) UI->RefreshPrompts();
+    }
 
     if (bReleased)
     {

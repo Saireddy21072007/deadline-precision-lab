@@ -49,6 +49,7 @@ TSharedRef<SWidget> UDeadlineUI::RebuildWidget()
     [
         SNew(SBorder)
         .BorderImage(&Clear)
+        .Padding(0.f)  // the default leaves a thin gap around the screen
         .ColorAndOpacity(TAttribute<FLinearColor>::CreateLambda([Self]()
         {
             const UDeadlineUI* U = Self.Get();
@@ -206,6 +207,11 @@ void UDeadlineUI::FinishSwap()
     bFocusPending = Current != EDeadlineScreen::Hud;
 }
 
+void UDeadlineUI::RefreshPrompts()
+{
+    if (bBuilt && Current == EDeadlineScreen::Hud && FadeState == EDeadlineFade::Idle) FinishSwap();
+}
+
 void UDeadlineUI::FocusFirst()
 {
     if (Current == EDeadlineScreen::Hud || !FSlateApplication::IsInitialized()) return;
@@ -259,7 +265,10 @@ void UDeadlineUI::Observe(float)
     if (!F) return;
 
     const EDeadlinePhase Phase = F->Phase;
-    if (Phase != SeenPhase)
+    // Stay behind the scope long enough to see the plate react.
+    const bool bWatching = Phase == EDeadlinePhase::Results && SeenPhase == EDeadlinePhase::Flight
+        && Current == EDeadlineScreen::Hud && F->SinceImpact() < 1.4;
+    if (Phase != SeenPhase && !bWatching)
     {
         const EDeadlinePhase Old = SeenPhase;
         SeenPhase = Phase;

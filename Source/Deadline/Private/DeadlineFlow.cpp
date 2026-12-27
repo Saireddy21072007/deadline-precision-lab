@@ -122,7 +122,7 @@ namespace DeadlineCatalogue
 
         Add(TEXT("free_meadow"), LOCTEXT("free_meadow", "Meadow plate"), Free, Plate(TEXT("near_plate"), 0.15), 2, 90, WeatherKind::Clear, 10);
         Add(TEXT("free_square"), LOCTEXT("free_square", "Square field"), Free, Plate(TEXT("mid_square"), 0.25, TargetShape::Square), 3, 260, WeatherKind::Cloudy, 13);
-        Add(TEXT("free_robot"), LOCTEXT("free_robot", "Robot trainer"), Free, Robot(TEXT("robot_a")), 2.5, 70, WeatherKind::Clear, 18.5);
+        Add(TEXT("free_robot"), LOCTEXT("free_robot", "Robot trainer"), Free, Robot(TEXT("robot_a")), 2.5, 70, WeatherKind::Clear, 17);
         Add(TEXT("free_ridge"), LOCTEXT("free_ridge", "Ridge gap"), Free, Plate(TEXT("ridge_plate"), 0.4), 5, 90, WeatherKind::Clear, 8)
             .Wind.Zones.push_back(Zone(TEXT("ridge_plate"), 0.65, 0.3, 1.5, 25));
 

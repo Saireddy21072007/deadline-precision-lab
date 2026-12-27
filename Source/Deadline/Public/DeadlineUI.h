@@ -23,6 +23,8 @@ public:
     void Show(EDeadlineScreen Next);
     void Back();
     void ToggleWeather();
+    // Rebuilds the HUD after the player switches between keyboard and gamepad.
+    void RefreshPrompts();
     EDeadlineScreen Screen() const { return Current; }
 protected:
     TSharedRef<SWidget> RebuildWidget() override;

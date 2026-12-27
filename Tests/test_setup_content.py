@@ -49,7 +49,11 @@ class SetupContent(unittest.TestCase):
         systems = {}
         u.get_editor_subsystem.side_effect = lambda c: systems.setdefault(id(c), mock.MagicMock())
         actors = u.get_editor_subsystem(u.EditorActorSubsystem)
-        u.get_editor_subsystem(u.StaticMeshEditorSubsystem).set_lod_from_static_mesh.return_value = 1
+        meshes = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
+        meshes.set_lod_from_static_mesh.return_value = 1
+        far_slot = {}
+        meshes.set_lod_material_slot.side_effect = lambda mesh, slot, lod, section: far_slot.update({id(mesh): slot})
+        meshes.get_lod_material_slot.side_effect = lambda mesh, lod, section: far_slot.get(id(mesh))
 
         def spawn(what, at, turn):
             a = mock.MagicMock()

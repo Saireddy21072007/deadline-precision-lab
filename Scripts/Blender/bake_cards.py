@@ -141,4 +141,5 @@ def task():
     return "PineBranch GrassBlades Shrub"
 
 
-k.run(task, "cards.log")
+if __name__ == "__main__":
+    k.run(task, "cards.log")

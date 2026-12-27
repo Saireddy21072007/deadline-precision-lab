@@ -19,6 +19,7 @@ public:
     bool Remap(FName Slot, FKey Key);
     static const TMap<FName, FKey>& DefaultBindings();
     UPROPERTY(Transient) TObjectPtr<UDeadlineUI> UI;
+    bool bUsingGamepad = false;
 private:
     void HandleInput(const FInputActionValue& Value, FName Slot, bool bReleased);
     void ReleaseHeld();

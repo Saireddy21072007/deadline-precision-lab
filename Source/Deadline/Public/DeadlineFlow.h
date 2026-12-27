@@ -40,6 +40,7 @@ public:
     double ReplaySeconds = 0;
     double ReplayRate = 0.25;
     double DisplayTime() const;
+    double SinceImpact() const { return ImpactAge; }
     dl::WindField Wind;
     dl::WeatherState Weather;
     TOptional<dl::FacePoint> Marker;

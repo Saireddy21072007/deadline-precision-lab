@@ -210,5 +210,5 @@ TSharedRef<SWidget> UDeadlineUI::BuildWeather()
 
     return SNew(SHorizontalBox)
         .Visibility(EVisibility::SelfHitTestInvisible)
-        + SHorizontalBox::Slot().AutoWidth()[K::Sidebar(K::Scroll(Col.Done()), 600.f)];
+        + SHorizontalBox::Slot().AutoWidth()[K::Sidebar(K::Scroll(Col.Done()), 780.f)];
 }

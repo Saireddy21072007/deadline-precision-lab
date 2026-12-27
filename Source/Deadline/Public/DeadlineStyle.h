@@ -17,7 +17,7 @@ namespace DeadlineStyle
 
     // Surfaces. PanelSoft sits over the live scene, Scrim dims the whole frame behind a full page.
     inline const FLinearColor PanelSoft(0.055f, 0.057f, 0.060f, 0.84f);
-    inline const FLinearColor Scrim(0.f, 0.f, 0.f, 0.52f);
+    inline const FLinearColor Scrim(0.f, 0.f, 0.f, 0.70f);
     inline const FLinearColor Card(1.f, 1.f, 1.f, 0.05f);
     inline const FLinearColor Hairline(1.f, 1.f, 1.f, 0.14f);
     inline const FLinearColor Outline(0.f, 0.f, 0.f, 0.85f);
@@ -40,7 +40,7 @@ namespace DeadlineStyle
     // Type sizes before the player's text scale.
     constexpr int32 Caption = 13;
     constexpr int32 Lead = 20;
-    constexpr int32 Display = 56;
+    constexpr int32 Display = 50;
 
     // Seconds.
     constexpr float FadeOut = 0.10f;

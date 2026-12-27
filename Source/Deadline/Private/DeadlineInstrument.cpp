@@ -114,7 +114,7 @@ void UDeadlineInstrument::TickComponent(float DeltaTime, ELevelTick TickType, FA
     }
 
     if (!Body) return;
-    const bool bShown = (!Flow || Flow->Phase != EDeadlinePhase::Menu) && LensAlpha < 0.85f;
+    const bool bShown = (!Flow || Flow->Phase != EDeadlinePhase::Menu) && LensAlpha < 0.2f;  // a zoomed view would blow it up
     for (UStaticMeshComponent* Part : Parts)
     {
         if (Part) Part->SetVisibility(bShown);

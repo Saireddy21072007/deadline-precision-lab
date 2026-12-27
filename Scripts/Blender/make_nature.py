@@ -49,6 +49,22 @@ def pine(name, seed, height, whorls, per, width, bare):
     return m
 
 
+PINES = [("SM_Pine_A", 3, 11.0, 27, 8, 2.6, .07), ("SM_Pine_B", 8, 7.5, 21, 7, 2.1, .03)]
+# name, card, tree height, picture size (m), sideways stretch in the picture; see bake_trees.py
+FAR = [("SM_Pine_A_LOD1", "TreeFarA", 11.0, 12.0, 1.9), ("SM_Pine_B_LOD1", "TreeFarB", 7.5, 8.2, 1.65)]
+
+
+def far_tree(name, card, height, size, stretch):
+    """Three upright pictures of the near tree. Flat branch cards would be edge-on, and so invisible, from afar."""
+    m = k.Model(name)
+    for i in range(3):
+        a = i * math.pi / 3
+        s = Vector((math.cos(a), math.sin(a), 0)) * size / 2 / stretch
+        b, t = Vector((0, 0, -.15)), Vector((0, 0, size - .15))
+        m.card(card, (b - s, b + s, t + s, t - s), lambda c: .35 * max(0, c.z / height) ** 1.6)
+    return m
+
+
 def puff_normals(ob, height):
     """Point foliage normals outward from the trunk so a tree shades as one soft volume."""
     me = ob.data
@@ -98,11 +114,13 @@ def up_normals(ob):
 
 def task():
     k.reset()
-    specs = [("SM_Pine_A", 3, 11.0, 27, 8, 2.6, .07), ("SM_Pine_B", 8, 7.5, 21, 7, 2.1, .03),
-             ("SM_Pine_A_LOD1", 3, 11.0, 12, 5, 2.9, .07), ("SM_Pine_B_LOD1", 8, 7.5, 10, 5, 2.3, .03)]
-    for s in specs:
+    for s in PINES:
         ob = pine(*s).finish()
         puff_normals(ob, s[2])
+        k.export(ob)
+    for args in FAR:
+        ob = far_tree(*args).finish()
+        puff_normals(ob, args[2])
         k.export(ob)
     for args in (("SM_Rock_A", "moon_rock_02", 2, "RockA", 1.2, .5), ("SM_Rock_B", "boulder_01", 3, "RockC", 1.8, .28), ("SM_Rock_C", "rock_09", 3, "RockB", .7, .5)):
         k.export(boulder(*args))
@@ -120,4 +138,5 @@ def task():
     return "\n".join(f"{o.name} {sum(len(p.vertices) - 2 for p in o.data.polygons)}" for o in bpy.data.objects)
 
 
-k.run(task, "nature.log")
+if __name__ == "__main__":
+    k.run(task, "nature.log")

@@ -14,7 +14,7 @@ import time
 
 HERE = pathlib.Path(__file__).resolve().parent
 BUILD = HERE.parents[1] / ".build"
-LOGS = {"make_props": "props.log", "make_nature": "nature.log", "make_terrain_mesh": "terrain_mesh.log", "bake_cards": "cards.log",
+LOGS = {"make_props": "props.log", "make_nature": "nature.log", "make_terrain_mesh": "terrain_mesh.log", "bake_cards": "cards.log", "bake_trees": "trees.log",
         "preview_props": "preview_props.log", "preview_valley:deck": "preview_deck.log",
         "preview_valley:overview": "preview_overview.log"}
 

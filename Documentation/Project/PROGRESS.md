@@ -12,4 +12,6 @@
 8. Wrote stand-in engine headers so all 23 source files can be type-checked without Unreal.
 9. Installed Visual Studio 2022 Build Tools and the Epic Games Launcher. The core tests pass with MSVC. Unreal Engine itself is not installed yet.
 
-**Next:** first Unreal compile, first import, first play session.
+10. Installed Unreal Engine 5.9. Compiled, imported all content and played through every screen with `Scripts/Validation/play_tour.ps1`. Fixed a HUD crash, long key prompts, a cut-off weather panel and distant trees that used the bark material.
+
+**Next:** graphics pass, packaged build.
