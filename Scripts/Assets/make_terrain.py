@@ -80,10 +80,10 @@ gx, gy = np.gradient(H, CELL)
 slope = np.degrees(np.arctan(np.hypot(gx, gy)))
 broken = fbm(60, 91, 4)
 rock = smooth(30, 44, slope + 7 * broken)
-snow = smooth(285, 370, H + 45 * broken) * smooth(56, 38, slope)
+snow = smooth(235, 320, H + 45 * broken) * smooth(60, 40, slope)
 stream_d = np.abs(Y - (-78 + 16 * np.sin(X / 95)))
 bare = np.maximum(smooth(9, 4, stream_d) * smooth(700, 350, X), smooth(12, 5, np.hypot(X, Y)))
-bare = np.maximum(bare, smooth(.38, .62, fbm(45, 131, 3)) * .8)
+bare = np.maximum(bare, smooth(.34, .7, fbm(19, 131, 4)) * .6)  # small worn spots
 grass = (1 - rock) * (1 - snow) * (1 - bare)
 mask = np.stack([grass, rock * (1 - snow), snow], -1)
 
@@ -113,6 +113,9 @@ def scatter(count, density, scale, sink, min_gap=0.0, clear=0.0):
         keep = rng.random(px.size) < d
         # Keep the firing lane, which fans out from the deck, free of tall things.
         lane = (px > -8) & (px < 640) & (np.abs(py - 4) < 17 + px * .125)
+        for _, sx, sy, _ in stations:  # and every sight line, wherever its target stands
+            along = np.clip((px * sx + py * sy) / (sx * sx + sy * sy), 0, 1.03)
+            lane |= np.hypot(px - sx * along, py - sy * along) < 8
         near = np.hypot(px, py) < 14
         keep &= ~near & (~lane if clear else True)
         for a, b in zip(px[keep], py[keep]):
@@ -132,17 +135,43 @@ def scatter(count, density, scale, sink, min_gap=0.0, clear=0.0):
 
 
 tufts = np.clip(fbm(26, 77, 3) * 2.2 + .45, .04, 1)  # grass grows in drifts, not as a carpet
-forest = np.clip(fbm(210, 151, 4) * 1.5 + .35, 0, 1) * (1 - rock) * smooth(300, 230, H) * smooth(40, 34, slope) * smooth(0, 14, stream_d - 5)
+forest = np.clip(fbm(150, 151, 4) * 2.6 + .35, .01, 1) * (1 - rock) * smooth(300, 230, H) * smooth(40, 34, slope) * smooth(0, 14, stream_d - 5)
 near_field = np.exp(-(np.hypot(X - 40, Y) / 95) ** 2)
 foliage = {
-    "SM_Pine_A": scatter(4200, forest, (.75, 1.35), .15, 3.5, True),
-    "SM_Pine_B": scatter(3000, forest, (.6, 1.25), .15, 3.5, True),
+    "SM_Pine_A": scatter(5600, forest, (.75, 1.35), .15, 3.5, True),
+    "SM_Pine_B": scatter(4200, forest, (.6, 1.25), .15, 3.5, True),
     "SM_Rock_A": scatter(420, np.clip(rock * .5 + bare * .5 + .04, 0, 1), (.5, 2.6), .25, 0, True),
     "SM_Rock_B": scatter(320, np.clip(rock * .6 + .05, 0, 1), (.6, 3.2), .3, 0, True),
     "SM_Rock_C": scatter(700, np.clip(bare + .05, 0, 1), (.25, .9), .06),
     "SM_Shrub": scatter(1100, grass * tufts * .5 * smooth(320, 60, np.hypot(X, Y)), (.6, 1.4), .05, 0, True),
     "SM_GrassClump": scatter(22000, grass * tufts * near_field, (.45, 1.25), .03),
 }
+
+
+def carpet(points, step, scale, thin=None):
+    """Grass patches on a jittered grid, so the ground is covered evenly."""
+    p = np.asarray(points) + rng.uniform(-.4 * step, .4 * step, (len(points), 2))
+    grow = ndimage.map_coordinates(grass * np.clip(tufts * 1.6 + .25, 0, 1), [(p[:, 0] - X0) / CELL, (p[:, 1] - Y0) / CELL], order=1)
+    if thin:
+        grow = grow * thin(p[:, 0], p[:, 1])
+    p = p[(rng.random(len(p)) < grow * 1.25) & (np.hypot(p[:, 0], p[:, 1]) > 11)]
+    return np.round(np.stack([p[:, 0], p[:, 1], height_at(p[:, 0], p[:, 1]) - .03, rng.uniform(0, 360, len(p)), rng.uniform(*scale, len(p))], 1), 2).tolist()
+
+
+def grid(cx, cy, reach, step):
+    a = np.arange(-reach, reach, step)
+    g = np.stack(np.meshgrid(cx + a, cy + a), -1).reshape(-1, 2)
+    return g[np.hypot(g[:, 0] - cx, g[:, 1] - cy) < reach]
+
+
+meadow = grid(55, 0, 110, 1.35)
+foliage["SM_GrassPatch"] = carpet(meadow[meadow[:, 0] > -12], 1.35, (.8, 1.35), lambda x, y: smooth(112, 80, np.hypot(x - 55, y)))
+# The scope shows the ground around each target from far away, so these stay visible at any distance.
+around = [grid(x, y, 13, 1.3) for _, x, y, _ in stations if x > 140]
+foliage["SM_GrassPatchFar"] = carpet(np.concatenate(around), 1.3, (.8, 1.4))
+# Larger, sparser patches carry the meadow down the lane and thin out toward its edges.
+lane = np.stack(np.meshgrid(np.arange(85, 470, 2.4), np.arange(-120, 120, 2.4)), -1).reshape(-1, 2)
+foliage["SM_GrassPatchFar"] += carpet(lane, 2.4, (1.5, 2.3), lambda x, y: smooth(85, 125, x) * smooth(470, 330, x) * smooth(115, 45, np.abs(y - 4)))
 props = [dict(mesh="SM_Shelter", x=-7.5, y=0, yaw=0), dict(mesh="SM_Bench", x=1.6, y=0, yaw=0)]
 for x, y in ((9, 8), (150, 34), (300, -30), (480, 26)):
     props.append(dict(mesh="SM_WindMast", x=x, y=y, yaw=0, wind=True))
@@ -165,7 +194,7 @@ dr = np.gradient(RH, axis=1) / np.gradient(R, axis=1)
 da = (np.roll(RH, -1, 0) - np.roll(RH, 1, 0)) / (2 * R * 2 * np.pi / 360)
 ring_slope = np.degrees(np.arctan(np.hypot(dr, da)))
 ring_noise = fbm(260, 261, 4, False, RX, RY)
-ring_snow = smooth(430, 640, RH + 120 * ring_noise) * smooth(62, 44, ring_slope)
+ring_snow = smooth(330, 520, RH + 120 * ring_noise) * smooth(64, 46, ring_slope)
 ring_rock = smooth(20, 34, ring_slope + 10 * ring_noise + smooth(250, 420, RH) * 14)
 ring_mask = np.stack([(1 - ring_rock) * (1 - ring_snow), ring_rock * (1 - ring_snow), ring_snow], -1)
 np.savez_compressed(out / "terrain.npz", H=H.astype(np.float32), x0=X0, y0=Y0, cell=CELL,
@@ -181,4 +210,9 @@ rows = "\n".join(f'{{TEXT("{s["id"]}"), {{{s["x"]}, {s["y"]}, {s["centre"]}}}, {
 print("height range", H.min().round(1), H.max().round(1), "| foliage", {k: len(v) for k, v in foliage.items()})
 for s in out_stations:
     print(s)
+for tree in ("SM_Pine_A", "SM_Pine_B"):
+    t = np.array(foliage[tree])[:, :2]
+    for name, sx, sy, _ in stations:
+        along = np.clip((t @ (sx, sy)) / (sx * sx + sy * sy), 0, 1)
+        assert np.hypot(*(t - np.outer(along, (sx, sy))).T).min() > 7, f"a tree hides {name}"
 assert all(s["clearance"] >= .35 for s in out_stations), "a station is hidden from the deck"

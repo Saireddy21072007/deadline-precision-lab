@@ -24,7 +24,7 @@
 
 namespace DeadlineSky
 {
-    constexpr int32 RainCount = 900;
+    constexpr int32 RainCount = 1400;
     constexpr int32 DustCount = 150;
     constexpr int32 LeafCount = 80;
     constexpr double StormSlot = 11;  // seconds
@@ -66,10 +66,13 @@ ADeadlineEnvironment::ADeadlineEnvironment()
     Sun->SetupAttachment(RootComponent);
     Sun->SetMobility(EComponentMobility::Movable);
     Sun->bAtmosphereSunLight = true;
+    Sun->ContactShadowLength = 0.03f;  // grounds stones, stands and grass
 
     Sky = CreateDefaultSubobject<USkyLightComponent>(TEXT("Sky"));
     Sky->SetupAttachment(RootComponent);
     Sky->SetMobility(EComponentMobility::Movable);
+    Sky->bLowerHemisphereIsBlack = true;  // replaced by light bounced off the meadow
+    Sky->LowerHemisphereColor = FLinearColor(0.16f, 0.17f, 0.10f);
 
     Atmosphere = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Atmosphere"));
     Atmosphere->SetupAttachment(RootComponent);
@@ -89,7 +92,19 @@ ADeadlineEnvironment::ADeadlineEnvironment()
     Post.bOverride_AutoExposureMaxBrightness = true;
     Post.AutoExposureMaxBrightness = 1.6f;
     Post.bOverride_AutoExposureBias = true;
-    Post.AutoExposureBias = -0.1f;  // keeps sunlit stone and grass below white
+    Post.AutoExposureBias = 0.1f;  // keeps sunlit stone and grass below white
+    Post.bOverride_ColorSaturation = true;
+    Post.ColorSaturation = FVector4(1.08, 1.08, 1.08, 1);
+    Post.bOverride_ColorContrast = true;
+    Post.ColorContrast = FVector4(1.02, 1.02, 1.02, 1);
+    Post.bOverride_BloomIntensity = true;
+    Post.BloomIntensity = 0.45f;
+    Post.bOverride_VignetteIntensity = true;
+    Post.VignetteIntensity = 0.25f;
+    Post.bOverride_AmbientOcclusionIntensity = true;
+    Post.AmbientOcclusionIntensity = 0.7f;
+    Post.bOverride_AmbientOcclusionRadius = true;
+    Post.AmbientOcclusionRadius = 140;
     Post.bOverride_MotionBlurAmount = true;
     Post.MotionBlurAmount = 0;
 
@@ -217,18 +232,19 @@ void ADeadlineEnvironment::UpdateLighting(double Hour, const dl::WeatherState& W
     const UDeadlineSettings* Settings = UDeadlineSettings::Get();
     const float Pulse = Flash * (Settings && Settings->bReducedMotion ? 0.25f : 1.f);
 
+    // The range faces away from the sun, as real ranges do, so the shooter sees lit target faces.
     // Keep the light slightly above the horizon so shadows stay stable at dawn and dusk.
     const double Pitch = bDay ? -FMath::Max(Elevation, 2.0) : -35.0;
-    Sun->SetWorldRotation(FRotator(Pitch, bDay ? 100 + (Hour - 6) * 13 : 140, 0));
+    Sun->SetWorldRotation(FRotator(Pitch, bDay ? -95 + (Hour - 6) * 14 : 38, 0));
     const float Daylight = static_cast<float>(FMath::Clamp(Elevation / 12, 0.0, 1.0));
     const float Warmth = static_cast<float>(FMath::Clamp(Elevation / 28, 0.0, 1.0));
     const FLinearColor Colour = bDay
         ? FMath::Lerp(FLinearColor(1.f, 0.70f, 0.48f), FLinearColor(1.f, 0.96f, 0.9f), Warmth)
         : FLinearColor(0.45f, 0.58f, 0.95f);
-    const float Base = bDay ? FMath::Lerp(0.35f, 6.f, Daylight) : 1.1f;
+    const float Base = bDay ? FMath::Lerp(4.f, 6.f, Daylight) : 2.2f;
     Sun->SetLightColor(Colour);
     Sun->SetIntensity(Base * (1.f - 0.75f * Cover) + Pulse * 12.f);
-    Sky->SetIntensity((bDay ? FMath::Lerp(0.8f, 1.f, Daylight) : 1.6f) + Pulse * 3.f);
+    Sky->SetIntensity((bDay ? FMath::Lerp(2.4f, 1.1f, Warmth) : 3.f) + Pulse * 3.f);
 
     // Light haze in clear air; the squared term thickens real fog without greying out the valley otherwise.
     const float Density = static_cast<float>(FMath::Clamp(
@@ -238,7 +254,7 @@ void ADeadlineEnvironment::UpdateLighting(double Hour, const dl::WeatherState& W
     const float Grey = bDay ? FMath::Lerp(0.08f, 0.45f, Daylight) : 0.03f;
     Fog->SetFogInscatteringColor(FLinearColor(Grey * 0.85f, Grey * 0.95f, Grey * 1.1f));
     Fog->SetVolumetricFog(Weather.FogDensity > 0.25);
-    Clouds->SetVisibility(Cover > 0.3f);
+    Clouds->SetVisibility(Cover > 0.02f);
 
     // Sky capture is expensive: only after a visible change, and at most twice a second.
     const double Now = GetWorld()->GetRealTimeSeconds();
@@ -247,6 +263,7 @@ void ADeadlineEnvironment::UpdateLighting(double Hour, const dl::WeatherState& W
         CapturedHour = Hour;
         CapturedCover = Cover;
         CaptureReadyAt = Now + 0.5;
+        Sky->SetLowerHemisphereColor(FLinearColor(0.16f, 0.17f, 0.10f) * Colour * FMath::Lerp(bDay ? 0.35f : 0.06f, 1.f, Daylight) * (1.f - 0.6f * Cover));
         Sky->RecaptureSky();
     }
 }
@@ -274,7 +291,7 @@ void ADeadlineEnvironment::UpdateParticles(double Time, const dl::WeatherState& 
     const FVector Fall(0, 0, -1400);
     const FVector Velocity = Air * 100 + Fall;
     DeadlineSky::Scatter(Rain, DeadlineSky::RainCount, FMath::RoundToInt(static_cast<float>(Wet * DeadlineSky::RainCount)), 101, Time,
-        Eye, FVector(2600, 2600, 1600), Drift + Fall * Time, FVector::OneVector, 0,
+        Eye, FVector(1500, 1500, 1000), Drift + Fall * Time, FVector(1.6, 1.6, 1.3), 0,
         FQuat::FindBetweenNormals(FVector::UpVector, -Velocity.GetSafeNormal()));
 
     const double Dusty = FMath::Clamp((Speed - 2.5) / 5, 0.0, 1.0) * (1 - Wet);

@@ -205,6 +205,23 @@ def weather():
     k.export(m.finish())
 
 
+def rest_bag(m, centre, size):
+    """A filled canvas bag: a rounded block with sagging sides, a saddle on top and creases."""
+    p = bmesh.new()
+    bmesh.ops.create_cube(p, size=2)
+    bmesh.ops.subdivide_edges(p, edges=p.edges[:], cuts=15, use_grid_fill=True)
+    for v in p.verts:
+        n = sum(abs(c) ** 3.6 for c in v.co) ** (1 / 3.6)
+        x, y, z = v.co / n
+        crease = .018 * math.sin(9 * y + 3 * z) + .014 * math.sin(17 * y - 6 * x) * (1 - abs(z)) + .010 * math.sin(23 * x + 11 * y)
+        swell = 1 + crease + .06 * (1 - z) * (1 - y * y)
+        z -= .16 * max(0, z) * math.exp(-(y / .32) ** 2)
+        v.co = (x * swell * size[0] / 2, y * (1 + crease) * size[1] / 2, max(z, -.9) * size[2] / 2)
+    p.normal_update()
+    m._place(p, centre, None)
+    m.absorb(p, "Polymer", uv_scale=3)
+
+
 def structures():
     m = k.Model("SM_Bench")
     for i in range(4):
@@ -213,8 +230,8 @@ def structures():
         for x in (-.2, .2):
             m.rod("Graphite", (x * .7, s * .75, .98), (x * 1.3, s * .82, -.6), .022)
         m.rod("Steel", (-.2, s * .78, .45), (.2, s * .78, .45), .014)
-    m.box("Polymer", (.12, 0, 1.075), (.17, .34, .11), .05)  # front rest bag
-    m.box("Polymer", (-.17, .02, 1.055), (.12, .2, .07), .033)  # rear bag
+    rest_bag(m, (.12, 0, 1.08), (.19, .36, .13))  # front rest bag
+    rest_bag(m, (-.17, .02, 1.06), (.14, .22, .09))  # rear bag
     k.export(m.finish())
 
     m = k.Model("SM_Shelter")  # open toward +X, the range

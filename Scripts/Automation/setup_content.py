@@ -16,7 +16,7 @@ EAL = unreal.EditorAssetLibrary
 MP = unreal.MaterialProperty
 SURFACES = ["Bark", "Cloth", "Dirt", "Graphite", "Grass", "PaintOrange", "PaintWhite", "Polymer", "Rock", "RockA", "RockB", "RockC", "Snow", "Steel", "Wood"]
 CARDS = {"PineBranch": (1.0, (1, 1, 1, 1)), "TreeFarA": (1.0, (.9, .95, .9, 1)), "TreeFarB": (1.0, (.9, .95, .9, 1)),  # sway, tint
-         "GrassBlades": (.45, (.80, .86, .70, 1)), "Shrub": (.5, (.52, .60, .50, 1))}
+         "GrassBlades": (.45, (.66, .78, .56, 1)), "Shrub": (.5, (.52, .60, .50, 1))}
 LOOPS = ("Wind", "Leaves", "Rain", "Insects", "Stream", "MusicMenu")
 SPAN = 100.0
 TAG = "DeadlineGenerated"
@@ -312,13 +312,20 @@ def terrain_material(name, far):
     nrm = g.node(unreal.MaterialExpressionVertexNormalWS)
     side = g.custom("float2 a = pow(abs(N.xy), 4); return a.x / max(a.x + a.y, 1e-4);", 1, N=nrm)
     rock = g.lerp(two_scales("T_Rock_D", 22, 160, "XZ"), two_scales("T_Rock_D", 22, 160, "YZ"), side)
+    # Cooler, greyer stone with deeper cracks than the scan, which carries a lot of yellow lichen.
+    rock = g.custom("float l = dot(C, float3(0.3, 0.59, 0.11)); float3 k = lerp(l.xxx, C, 0.45) * float3(0.96, 0.98, 1.04); return k * lerp(0.55, 1.15, saturate(l * 3.6));", 3, C=rock)
     if far:
         splat = g.node(unreal.MaterialExpressionVertexColor)
     else:
         splat = g.node(unreal.MaterialExpressionTextureSample, texture=load("/Game/Textures/T_TerrainMask"),
                        sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
-    c = g.mul(two_scales("T_Dirt_D", 4.5, 32), g.const(.72))
-    c = g.lerp(c, two_scales("T_Grass_D", 6.5, 58), (splat, "R"))
+    c = g.mul(two_scales("T_Dirt_D", 2.2, 17), g.const(.72))
+    # Ragged edges between grass and soil, and broad drifts of tone so the valley floor is not one flat green.
+    noise = g.texture("", "T_Dirt_D", plane("XY", 9), False)
+    turf = g.custom("return saturate((R - 0.5) * 2.4 + 0.5 + (dot(Noise, 0.333) - 0.28) * 3.0 * (1 - abs(R * 2 - 1)));", 1, R=(splat, "R"), Noise=noise)
+    drift = g.texture("", "T_Grass_D", plane("XY", 310), False)
+    tone = g.custom("float v = saturate((dot(Drift, 0.333) - 0.12) * 5.0); return lerp(float3(0.72, 0.90, 0.62), float3(1.12, 1.18, 0.86), v);", 3, Drift=drift)
+    c = g.lerp(c, g.mul(two_scales("T_Grass_D", 6.5, 58), tone), turf)
     c = g.lerp(c, rock, (splat, "G"))
     c = g.lerp(c, g.texture("", "T_Snow_D", plane("XY", 20), False), (splat, "B"))
     g.out(c, MP.MP_BASE_COLOR)
@@ -393,6 +400,7 @@ def import_meshes(slots):
         mesh = load(f"/Game/Meshes/{f.stem}")
         for i, slot in enumerate(mesh.get_editor_property("static_materials")):
             name = str(slot.get_editor_property("material_slot_name"))
+            name = "M_" + name[3:] if name.startswith("MI_") else name  # a slot added by an earlier import
             if f.stem == "SM_RainStreak":
                 name = "M_Rain"
             if name in slots:
@@ -423,8 +431,9 @@ def import_meshes(slots):
         mesh = load(f"/Game/Meshes/{tree}")
         if lods.set_lod_from_static_mesh(mesh, 1, load(f"/Game/Meshes/{tree}_LOD1"), 0, True) < 0:
             raise RuntimeError(f"Could not add the distant version of {tree}")
-        # The copied section points at the first slot, which is bark, so give it its own.
-        index = mesh.get_material_index(mesh.add_material(slots[far]))
+        # The copied section points at the first slot, which is bark, so point it at the tree picture.
+        used = [s.get_editor_property("material_interface") for s in mesh.get_editor_property("static_materials")]
+        index = used.index(slots[far]) if slots[far] in used else mesh.get_material_index(mesh.add_material(slots[far]))
         lods.set_lod_material_slot(mesh, index, 1, 0)
         if lods.get_lod_material_slot(mesh, 1, 0) != index:
             raise RuntimeError(f"Could not set the distant material of {tree}")
@@ -464,13 +473,13 @@ def build_level():
         else:
             place(load(f"/Game/Meshes/{p['mesh']}"), p["x"], p["y"], p["z"], p["yaw"], p["mesh"])
 
-    cull = {"SM_GrassClump": 90, "SM_Rock_C": 220, "SM_Shrub": 320, "SM_Rock_A": 1200, "SM_Rock_B": 1200, "SM_Pine_A": 2200, "SM_Pine_B": 2200}
+    cull = {"SM_GrassClump": 130, "SM_GrassPatch": 150, "SM_GrassPatchFar": 750, "SM_Rock_C": 220, "SM_Shrub": 320, "SM_Rock_A": 1200, "SM_Rock_B": 1200, "SM_Pine_A": 2200, "SM_Pine_B": 2200}
     solid = {"SM_Rock_A", "SM_Rock_B"}
     for name, rows in layout["foliage"].items():
         a = place(unreal.DeadlineScatter, 0, 0, 0, label=f"Scatter_{name[3:]}")
         spots = [unreal.Transform(unreal.Vector(x * SPAN, y * SPAN, z * SPAN), unreal.Rotator(0, 0, yaw), unreal.Vector(s, s, s))
                  for x, y, z, yaw, s in rows]
-        a.fill(load(f"/Game/Meshes/{name}"), spots, cull[name] * SPAN, name in solid, name not in {"SM_GrassClump", "SM_Rock_C"})
+        a.fill(load(f"/Game/Meshes/{name}"), spots, cull[name] * SPAN, name in solid, not name.startswith("SM_Grass") and name != "SM_Rock_C")
 
     place(unreal.DeadlineEnvironment, 0, 0, 0, label="Environment")
     place(unreal.PlayerStart, -1.2, 0, layout["deck"]["z"] + 1.0, label="PlayerStart")

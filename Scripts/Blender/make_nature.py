@@ -57,12 +57,16 @@ FAR = [("SM_Pine_A_LOD1", "TreeFarA", 11.0, 12.0, 1.9), ("SM_Pine_B_LOD1", "Tree
 def far_tree(name, card, height, size, stretch):
     """Three upright pictures of the near tree. Flat branch cards would be edge-on, and so invisible, from afar."""
     m = k.Model(name)
+    upright(m, card, height, size, stretch)
+    return m
+
+
+def upright(m, card, height, size, stretch, narrow=1):
     for i in range(3):
         a = i * math.pi / 3
-        s = Vector((math.cos(a), math.sin(a), 0)) * size / 2 / stretch
+        s = Vector((math.cos(a), math.sin(a), 0)) * size / 2 / stretch * narrow
         b, t = Vector((0, 0, -.15)), Vector((0, 0, size - .15))
         m.card(card, (b - s, b + s, t + s, t - s), lambda c: .35 * max(0, c.z / height) ** 1.6)
-    return m
 
 
 def puff_normals(ob, height):
@@ -114,8 +118,10 @@ def up_normals(ob):
 
 def task():
     k.reset()
-    for s in PINES:
-        ob = pine(*s).finish()
+    for s, far in zip(PINES, FAR):
+        m = pine(*s)
+        upright(m, *far[1:], .82)  # fills the gaps between branches seen edge-on
+        ob = m.finish()
         puff_normals(ob, s[2])
         k.export(ob)
     for args in FAR:
@@ -124,7 +130,8 @@ def task():
         k.export(ob)
     for args in (("SM_Rock_A", "moon_rock_02", 2, "RockA", 1.2, .5), ("SM_Rock_B", "boulder_01", 3, "RockC", 1.8, .28), ("SM_Rock_C", "rock_09", 3, "RockB", .7, .5)):
         k.export(boulder(*args))
-    for args in (("SM_GrassClump", "GrassBlades", 5, .62, .55, 2, .12), ("SM_Shrub", "Shrub", 6, 1.1, 1.0, 4, .14)):
+    for args in (("SM_GrassClump", "GrassBlades", 5, .62, .55, 2, .12), ("SM_Shrub", "Shrub", 6, 1.1, 1.0, 4, .14),
+                 ("SM_GrassPatch", "GrassBlades", 18, .62, .34, 9, .75), ("SM_GrassPatchFar", "GrassBlades", 12, .8, .36, 9, .75)):
         ob = cards(*args).finish()
         up_normals(ob)
         k.export(ob)
