@@ -2,21 +2,26 @@
 
 ## What has not been tested
 
-Unreal Engine is not installed on this machine yet. So there has been **no Unreal compile, no Unreal Header Tool run, no content import in the editor, no play session, no packaged build, no frame rate measurement and nobody has listened to the audio**. Every statement below is about checks that ran without the engine.
+- Gamepad input, key remapping and a restart with saved settings, by hand.
+- Firing in the packaged build. Its menu and academy were used with a mouse; the shots below were fired in the editor build.
+- The sounds, by ear.
+- The Epic preset, other graphics cards, and long sessions.
 
-## What ran
+## What ran (2026-12-27, Unreal Engine 5.9.0)
 
 | Check | Command | Result |
 | --- | --- | --- |
+| Compile and content import | `Scripts/Build/build.ps1 -Import` | succeeds |
+| Play-through of 21 steps: every screen, two shots, scope, replay, fog, rain, sunset, night | `Scripts/Validation/play_tour.ps1` | finishes without a crash on Low, Medium and High; screenshots inspected by eye |
+| Packaged Shipping build | `Scripts/Build/build.ps1 -Package` | succeeds, 0 cook errors and warnings, 707 MB; starts and shows the valley |
 | Simulation core | `Scripts/Validation/run_core_tests.py` | 819 checks, 0 failures, with Clang and with MSVC 14.44 |
-| Gameplay and interface C++ against stand-in engine headers | `Scripts/Validation/typecheck.py` | 23 files, no type errors; see note |
 | Content importer against a stand-in editor | `Tests/test_setup_content.py` | 2 tests, pass |
-| Station visibility from the deck | `Scripts/Assets/make_terrain.py` | 10 of 10 visible, smallest clearance 0.65 m |
+| Station visibility from the deck | `Scripts/Assets/make_terrain.py` | 10 of 10 visible, smallest clearance 0.65 m; no tree within 7 m of a sight line |
 | Loop seams and silence in 47 sounds | `Scripts/Assets/make_audio.py` | 0 problems |
 | Mesh export and preview renders | `Scripts/Blender/run_blender.py` | completed; renders inspected by eye |
 | Build script without an engine | `Scripts/Build/build.ps1` | stops with a clear message |
 
-**Type check note.** The headers in `Tests/engine_stubs` were written by hand from knowledge of the Unreal API. The check finds typos, wrong argument types, header mismatches and helper-name clashes. If a declaration there is wrong, the same mistake can pass. A real build is the only proof.
+The stand-in engine headers used before Unreal was installed are gone; the real compiler replaces them.
 
 ## Problems found and fixed
 
@@ -40,6 +45,14 @@ Unreal Engine is not installed on this machine yet. So there has been **no Unrea
 | Code review | Sparks hung in the air after a fast Continue | Cleared on Continue |
 | Type check | Two interface files each defined a helper called `Pair`, which breaks a combined build | One renamed |
 | Integration | The wind slider went to 14 m/s but the model stops at 10 | Slider limited to 10 |
+| First Unreal build | Helper names clashed with engine names | Renamed |
+| Play-through | The interface crashed on lines of zero length | Repeated points are dropped |
+| Play-through | Distant trees were bare poles | Second level of detail uses its own picture |
+| Play-through | A tree hid the robot target | Trees stay 8 m off every sight line, and the generator checks it |
+| Play-through | The sun faced the shooter, so every target was in shadow | The sun now moves behind the range |
+| Import | A second import rejected slots added by the first | They are recognised and reused |
+
+**Shot scatter.** One of eleven automatic shots from the hip at the robot missed. Hip sway reaches about 22 cm at 155 m and the disc has a radius of 15 cm, so this is expected.
 
 ## Review findings not changed
 

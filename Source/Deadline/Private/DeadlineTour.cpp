@@ -71,7 +71,11 @@ namespace DeadlineTour
             Aim();
             Pawn()->Instrument->PlaceMarker();
             const bool bFired = Pawn()->Instrument->Launch();
-            UE_LOG(LogTemp, Display, TEXT("Tour: fired %d"), bFired);
+            const TOptional<FDeadlineShot>& Shot = Flow()->LastShot;
+            if (!bFired || !Shot.IsSet()) { UE_LOG(LogTemp, Warning, TEXT("Tour: did not fire")); return; }
+            const dl::Vec3 Centre = Shot->Face.CenterAt(Shot->Input.WorldTime);
+            UE_LOG(LogTemp, Display, TEXT("Tour: fired at %.2f s, aim %.3f m and bullet %.3f m from the centre, hit %d"), Flow()->Clock,
+                (Shot->AimPoint - Centre).Length(), (Shot->Result.ImpactPosition - Centre).Length(), Shot->Result.Hit);
         }
 
         bool Tick(float Delta)

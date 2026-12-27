@@ -1,18 +1,22 @@
 # DEADLINE: Precision Lab
 
-A first-person precision-shooting and physics game for Windows, made for Unreal Engine 5.4 or newer. Stand above a mountain valley, read the wind, say where the bullet will land on a steel plate, fire, and see exactly what moved it.
+A first-person precision-shooting and physics game for Windows, made with Unreal Engine 5.9. Stand above a mountain valley, read the wind, say where the bullet will land on a steel plate, fire, and see exactly what moved it.
 
-![The valley, rendered in Blender from the game's own meshes](Documentation/Assets/valley_deck.png)
+![Main menu over the valley](Documentation/Assets/game_menu.jpg)
 
-*Blender render of the exported assets, not a game screenshot.*
+| Evening on the deck | Through the scope | Heavy rain |
+| --- | --- | --- |
+| ![Evening](Documentation/Assets/game_evening.jpg) | ![Scope](Documentation/Assets/game_scope.jpg) | ![Rain](Documentation/Assets/game_rain.jpg) |
+
+*Screenshots from the running game, Medium preset.*
 
 ## State
 
-The full project source, assets and content builder are here. **The game has not been compiled or played yet**, because Unreal Engine was not yet installed on the machine it was written on. Expect a first round of compile fixes. What has been checked, and how, is in [TEST_REPORT.md](Documentation/Testing/TEST_REPORT.md).
+Playable. The game compiles, imports its content, plays through every screen and packages as a standalone Windows build with Unreal Engine 5.9. Gamepad input and sound balance still need a person to check them. Results and known gaps are in [TEST_REPORT.md](Documentation/Testing/TEST_REPORT.md).
 
 ## Set up (once)
 
-1. Install the [Epic Games Launcher](https://store.epicgames.com/download), sign in, and install **Unreal Engine 5.4 or newer** from its Unreal Engine tab. Allow about 60 GB.
+1. Install the [Epic Games Launcher](https://store.epicgames.com/download), sign in, and install **Unreal Engine 5.9** from its Unreal Engine tab. Allow about 60 GB.
 2. Install **Visual Studio 2022** (Community is free) with the workload **Game development with C++**, including a Windows 11 SDK.
 3. Copy this folder to a short path outside OneDrive, for example `C:\Dev\Deadline`. Unreal writes many gigabytes of temporary files that OneDrive would try to upload, and long paths can break builds.
 
@@ -24,7 +28,7 @@ In PowerShell, from the project folder:
 powershell -ExecutionPolicy Bypass -File .\Scripts\Build\build.ps1 -Import -Play
 ```
 
-This compiles the code, builds all `/Game` content from `RawAssets`, and starts the game. Later runs need only `-Play`. Use `-Package` for a standalone build in `Saved\Package`.
+This compiles the code, builds all `/Game` content from `RawAssets`, and starts the game. Later runs need only `-Play`. Use `-Package` for a standalone build; start it with `Saved\Package\Windows\Deadline.exe`.
 
 If the build fails, the messages near the end of the window name the file and line. If the import fails, look near the end of `Saved\Logs\Deadline.log`.
 
@@ -49,11 +53,12 @@ All of them can be changed in Settings.
 
 ```powershell
 python Scripts\Validation\run_core_tests.py     # physics, scoring, lessons, progression
-python Scripts\Validation\typecheck.py          # gameplay C++ against stand-in engine headers
 python Tests\test_setup_content.py              # content importer against a stand-in editor
 ```
 
 They need Python 3.10+ and either clang++, g++ or `python -m pip install ziglang`.
+
+With Unreal installed, `Scripts\Validation\play_tour.ps1` plays through the game without a window and saves screenshots and frame times in `.build\TourUser\Saved\Tour`.
 
 ## Documents
 

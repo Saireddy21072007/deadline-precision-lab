@@ -14,4 +14,7 @@
 
 10. Installed Unreal Engine 5.9. Compiled, imported all content and played through every screen with `Scripts/Validation/play_tour.ps1`. Fixed a HUD crash, long key prompts, a cut-off weather panel and distant trees that used the bark material.
 
-**Next:** graphics pass, packaged build.
+11. Graphics pass: a full meadow, grey rock, denser forest stands, the sun behind the shooter, light bounced from the ground, shaped rest bags and visible rain. Trees stay off every sight line.
+12. First packaged Windows build.
+
+**Next:** the long frame at each shot, a hand test with a gamepad, sound balance.

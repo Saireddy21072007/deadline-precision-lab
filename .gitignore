@@ -10,3 +10,6 @@ __pycache__/
 # Built from RawAssets by build.ps1 -Import
 Content/*
 !Content/Python/
+
+# Written by the packager
+/Build/

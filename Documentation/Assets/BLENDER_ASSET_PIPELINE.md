@@ -7,6 +7,7 @@ python Scripts/Assets/fetch_scans.py      # downloads CC0 scans from Poly Haven
 python Scripts/Assets/make_textures.py    # man-made surfaces
 python Scripts/Assets/make_terrain.py
 python Scripts/Blender/run_blender.py bake_cards          # leaf cards from scanned plants
+python Scripts/Blender/run_blender.py bake_trees          # pictures of whole pines for distant trees; run after make_nature, then import again
 python Scripts/Blender/run_blender.py                     # props, nature, terrain tiles in parallel
 python Scripts/Blender/run_blender.py preview_props preview_valley:deck
 ```
@@ -25,4 +26,4 @@ python Scripts/Blender/run_blender.py preview_props preview_valley:deck
 
 Rifle 13,984 (body, bolt, lenses) · robot 5,584 · shelter 6,168 · mast 788 · pine 420 and 312, second level 178 and 162 · scanned rocks, simplified on export · terrain 529,520 in total.
 
-`Documentation/Assets/*.png` are **Blender renders of the exported FBX files**, used to check shape, scale and handedness. They are not screenshots of the game.
+`Documentation/Assets/game_*.jpg` are screenshots of the game. The `*.png` files are **Blender renders of the exported FBX files**, used to check shape, scale and handedness.
