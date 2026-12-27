@@ -63,6 +63,10 @@ def import_textures():
         elif f.stem.endswith("_ORM") or f.stem == "T_TerrainMask":
             t.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
             t.set_editor_property("srgb", False)
+        elif f.stem in {f"T_{n}_D" for n in CARDS}:
+            # Without this the leaves average away in the distance and trees turn into bare poles.
+            t.set_editor_property("do_scale_mips_for_alpha_coverage", True)
+            t.set_editor_property("alpha_coverage_thresholds", unreal.Vector4(0, 0, 0, .35))
 
 
 def import_audio():

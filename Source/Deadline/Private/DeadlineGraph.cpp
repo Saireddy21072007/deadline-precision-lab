@@ -41,8 +41,15 @@ const FSlateBrush* DiscBrush(int32 R)
 
 void Line(const FGeometry& G, FSlateWindowElementList& L, int32& Layer, const FPts& P, const FLinearColor& C, float Thick)
 {
-    if (P.Num() < 2) return;
-    FSlateDrawElement::MakeLines(L, ++Layer, G.ToPaintGeometry(), P, ESlateDrawEffect::None, C, true, Thick);
+    // Slate stops the program on a line without length, so drop repeated and invalid points.
+    FPts Clean;
+    for (const FVector2f& Point : P)
+    {
+        if (Point.ContainsNaN()) continue;
+        if (Clean.Num() == 0 || FVector2f::DistSquared(Clean.Last(), Point) > 1e-4f) Clean.Add(Point);
+    }
+    if (Clean.Num() < 2 || C.A <= 0.f) return;
+    FSlateDrawElement::MakeLines(L, ++Layer, G.ToPaintGeometry(), MoveTemp(Clean), ESlateDrawEffect::None, C, true, Thick);
 }
 
 void Seg(const FGeometry& G, FSlateWindowElementList& L, int32& Layer, const FVector2f& A, const FVector2f& B, const FLinearColor& C, float Thick)
@@ -53,7 +60,7 @@ void Seg(const FGeometry& G, FSlateWindowElementList& L, int32& Layer, const FVe
     Line(G, L, Layer, P, C, Thick);
 }
 
-void Rect(const FGeometry& G, FSlateWindowElementList& L, int32& Layer, const FVector2f& Pos, const FVector2f& Size, const FLinearColor& C)
+void FillRect(const FGeometry& G, FSlateWindowElementList& L, int32& Layer, const FVector2f& Pos, const FVector2f& Size, const FLinearColor& C)
 {
     if (Size.X <= 0.f || Size.Y <= 0.f || C.A <= 0.f) return;
     FSlateDrawElement::MakeBox(L, ++Layer, G.ToPaintGeometry(Size, FSlateLayoutTransform(Pos)), PlainBrush(), ESlateDrawEffect::None, C);
@@ -331,17 +338,17 @@ int32 SDeadlineBar::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const 
     const float Limit = FMath::Max(Range.Get(), 1e-6f);
     const float V = Value.Get();
     const float Frac = FMath::IsFinite(V) ? FMath::Clamp(V / Limit, bSigned ? -1.f : 0.f, 1.f) : 0.f;
-    Rect(Geometry, Out, Layer, FVector2f(0.f, Mid - 2.f), FVector2f(Size.X, 4.f), Tint(Style, FLinearColor(1.f, 1.f, 1.f, 0.10f)));
+    FillRect(Geometry, Out, Layer, FVector2f(0.f, Mid - 2.f), FVector2f(Size.X, 4.f), Tint(Style, FLinearColor(1.f, 1.f, 1.f, 0.10f)));
     if (bSigned)
     {
         const float Half = Size.X * 0.5f;
         const float Width = FMath::Abs(Frac) * (Half - 2.f);
-        Rect(Geometry, Out, Layer, FVector2f(Frac >= 0.f ? Half : Half - Width, Mid - 5.f), FVector2f(Width, 10.f), Tint(Style, Ink));
-        Rect(Geometry, Out, Layer, FVector2f(Half - 1.f, 0.f), FVector2f(2.f, Size.Y), Tint(Style, FLinearColor(1.f, 1.f, 1.f, 0.55f)));
+        FillRect(Geometry, Out, Layer, FVector2f(Frac >= 0.f ? Half : Half - Width, Mid - 5.f), FVector2f(Width, 10.f), Tint(Style, Ink));
+        FillRect(Geometry, Out, Layer, FVector2f(Half - 1.f, 0.f), FVector2f(2.f, Size.Y), Tint(Style, FLinearColor(1.f, 1.f, 1.f, 0.55f)));
     }
     else
     {
-        Rect(Geometry, Out, Layer, FVector2f(0.f, Mid - 5.f), FVector2f(Frac * Size.X, 10.f), Tint(Style, Actual));
+        FillRect(Geometry, Out, Layer, FVector2f(0.f, Mid - 5.f), FVector2f(Frac * Size.X, 10.f), Tint(Style, Actual));
     }
     return Layer;
 }
@@ -403,10 +410,10 @@ int32 SDeadlineScope::OnPaint(const FPaintArgs&, const FGeometry& Geometry, cons
     const FLinearColor Black = Tint(Style, FLinearColor(0.f, 0.f, 0.f, Ease));
     FSlateDrawElement::MakeBox(Out, ++Layer, Geometry.ToPaintGeometry(FVector2f(Half * 2.f, Half * 2.f), FSlateLayoutTransform(Centre - FVector2f(Half, Half))),
         &MaskBrush, ESlateDrawEffect::None, Tint(Style, FLinearColor(1.f, 1.f, 1.f, Ease)));
-    Rect(Geometry, Out, Layer, FVector2f(0.f, 0.f), FVector2f(Centre.X - Half, Size.Y), Black);
-    Rect(Geometry, Out, Layer, FVector2f(Centre.X + Half, 0.f), FVector2f(Size.X - Centre.X - Half, Size.Y), Black);
-    Rect(Geometry, Out, Layer, FVector2f(Centre.X - Half, 0.f), FVector2f(Half * 2.f, Centre.Y - Half), Black);
-    Rect(Geometry, Out, Layer, FVector2f(Centre.X - Half, Centre.Y + Half), FVector2f(Half * 2.f, Size.Y - Centre.Y - Half), Black);
+    FillRect(Geometry, Out, Layer, FVector2f(0.f, 0.f), FVector2f(Centre.X - Half, Size.Y), Black);
+    FillRect(Geometry, Out, Layer, FVector2f(Centre.X + Half, 0.f), FVector2f(Size.X - Centre.X - Half, Size.Y), Black);
+    FillRect(Geometry, Out, Layer, FVector2f(Centre.X - Half, 0.f), FVector2f(Half * 2.f, Centre.Y - Half), Black);
+    FillRect(Geometry, Out, Layer, FVector2f(Centre.X - Half, Centre.Y + Half), FVector2f(Half * 2.f, Size.Y - Centre.Y - Half), Black);
 
     // The reticle is fixed to the glass, so it ignores the sway that moves the shadow.
     FLinearColor Col = Reticle.Get();

@@ -203,12 +203,12 @@ TSharedRef<SWidget> UDeadlineUI::BuildHud()
             if (When == 0) return true;
             if (!Waiting()) return false;
             return When == 2 ? Raised() : !Raised();
-        }), Padding);
+        }), Edge);
     }
 
     K::FColumn Bottom;
     Bottom.Add(K::Hide(PromptRow.Done(), []() { return FullHud(); }), 0.f);
-    Bottom.Add(K::Panel(Strip.Done(), FMargin(Padding, Gap)), Gap);
+    Bottom.Add(K::Panel(Strip.Done(), FMargin(Edge, Gap)), Gap);
 
     // Guided steps for the field training station.
     const FString OpticKeys = KeysFor(TEXT("Optic"), TEXT("Scope"));
@@ -242,10 +242,10 @@ TSharedRef<SWidget> UDeadlineUI::BuildHud()
     return SNew(SOverlay)
         .Visibility(EVisibility::HitTestInvisible)
         + SOverlay::Slot()[BuildOptics()]
-        + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(Padding)
+        + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(Edge)
             [K::Hide(K::Panel(Status.Done()), []() { return FullHud(); })]
-        + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(Padding)
+        + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(Edge)
             [K::Hide(K::Panel(Wind), []() { return FullHud(); })]
-        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(Padding)[Bottom.Done()]
-        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(Padding)[Tutorial];
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(Edge)[Bottom.Done()]
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(Edge)[Tutorial];
 }

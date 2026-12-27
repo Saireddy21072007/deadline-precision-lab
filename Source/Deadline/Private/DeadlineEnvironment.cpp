@@ -281,7 +281,7 @@ void ADeadlineEnvironment::UpdateParticles(double Time, const dl::WeatherState& 
 
     const double Blown = FMath::Clamp((Speed - 1.5) / 7, 0.0, 1.0) * (1 - 0.5 * Wet);
     DeadlineSky::Scatter(Leaves, DeadlineSky::LeafCount, FMath::RoundToInt(static_cast<float>(Blown * DeadlineSky::LeafCount)), 301, Time,
-        Eye, FVector(3000, 3000, 700), Drift + FVector(0, 0, -70) * Time, FVector::OneVector, 2.5, FQuat::Identity);
+        Eye, FVector(3000, 3000, 700), Drift + FVector(0, 0, -70) * Time, FVector(0.35), 2.5, FQuat::Identity);
 }
 
 ADeadlineWindMast::ADeadlineWindMast()

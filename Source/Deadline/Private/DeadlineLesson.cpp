@@ -255,7 +255,7 @@ TSharedRef<SWidget> UDeadlineUI::BuildLesson()
 
     const TSharedRef<SWidget> Body_ = SNew(SHorizontalBox)
         + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)[SNew(SBox).WidthOverride(340.f)[List.Done()]]
-        + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Top).Padding(Padding, 0.f, 0.f, 0.f)[K::Card(Detail.Done(), FMargin(Padding))];
+        + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Top).Padding(Edge, 0.f, 0.f, 0.f)[K::Card(Detail.Done(), FMargin(Edge))];
 
     K::FRow Footer;
     K::FButtonSpec Back;

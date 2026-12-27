@@ -11,7 +11,7 @@ namespace DeadlineStyle
     inline const FLinearColor Actual(0.36f, 0.78f, 0.72f);
     inline const FLinearColor Predicted(0.93f, 0.64f, 0.26f);
     constexpr float Gap = 12.f;
-    constexpr float Padding = 24.f;
+    constexpr float Edge = 24.f;
     constexpr int32 Body = 16;
     constexpr int32 Heading = 30;
 

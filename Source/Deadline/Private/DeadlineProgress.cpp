@@ -112,7 +112,7 @@ TSharedRef<SWidget> UDeadlineUI::BuildProgression()
 
     const TSharedRef<SWidget> Columns = SNew(SHorizontalBox)
         + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Top)[Left.Done()]
-        + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Top).Padding(Padding, 0.f, 0.f, 0.f)[Right.Done()];
+        + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Top).Padding(Edge, 0.f, 0.f, 0.f)[Right.Done()];
 
     K::FRow Footer;
     K::FButtonSpec Back;

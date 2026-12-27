@@ -157,7 +157,7 @@ TSharedRef<SWidget> UDeadlineUI::BuildReview()
     const TSharedRef<SWidget> Columns = SNew(SHorizontalBox)
         + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)
             [SNew(SBox).WidthOverride(340.f)[K::Card(K::FColumn().Add(Score.Done(), 0.f).Add(Diagram.Done(), Section).Done())]]
-        + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Top).Padding(Padding, 0.f, 0.f, 0.f)
+        + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Top).Padding(Edge, 0.f, 0.f, 0.f)
             [K::FColumn().Add(K::Card(Story.Done()), 0.f).Add(K::Card(Causes.Done())).Add(K::Card(Conditions.Done())).Done()];
 
     return K::Page(K::Txt(TEXT("Results")), FText::GetEmpty(), K::Scroll(Columns), Footer.Done());
@@ -224,8 +224,8 @@ TSharedRef<SWidget> UDeadlineUI::BuildReplay()
     Controls.Fill(Scrub, 0.f, 2.f).Add(Rates.Done(), Section).Add(K::Button(Ctx, Restart), Gap).Add(K::Button(Ctx, Done), Gap);
 
     return SNew(SOverlay)
-        + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(Padding)
-            [SNew(SBox).WidthOverride(520.f)[K::Panel(Graphs.Done(), FMargin(Padding))]]
-        + SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom).Padding(Padding)
-            [K::Panel(K::FColumn().Add(K::Label(K::Txt(TEXT("Replay")), Lead, Ink), 0.f).Add(Controls.Done(), Gap).Done(), FMargin(Padding, Gap + 4.f))];
+        + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(Edge)
+            [SNew(SBox).WidthOverride(520.f)[K::Panel(Graphs.Done(), FMargin(Edge))]]
+        + SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom).Padding(Edge)
+            [K::Panel(K::FColumn().Add(K::Label(K::Txt(TEXT("Replay")), Lead, Ink), 0.f).Add(Controls.Done(), Gap).Done(), FMargin(Edge, Gap + 4.f))];
 }

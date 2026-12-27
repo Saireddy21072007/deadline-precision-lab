@@ -32,19 +32,19 @@ FString Humanize(const FString& Name)
     return Out;
 }
 
-FString SlotLabel(const FName& Slot)
+FString SlotLabel(const FName& SlotName)
 {
     FString Action, Device;
-    if (!Slot.ToString().Split(TEXT("."), &Action, &Device)) return Humanize(Slot.ToString());
+    if (!SlotName.ToString().Split(TEXT("."), &Action, &Device)) return Humanize(SlotName.ToString());
     return Humanize(Action) + TEXT(" (") + Device.ToLower() + TEXT(")");
 }
 
-FKey EffectiveKey(const FName& Slot)
+FKey EffectiveKey(const FName& SlotName)
 {
     const UDeadlineSettings* S = UDeadlineSettings::Get();
     if (S)
-        if (const FKey* Override = S->Bindings.Find(Slot)) return *Override;
-    const FKey* Default = ADeadlineController::DefaultBindings().Find(Slot);
+        if (const FKey* Override = S->Bindings.Find(SlotName)) return *Override;
+    const FKey* Default = ADeadlineController::DefaultBindings().Find(SlotName);
     return Default ? *Default : FKey();
 }
 
@@ -134,19 +134,19 @@ TSharedRef<SWidget> UDeadlineUI::BuildSettings()
     TArray<FName> Slots;
     ADeadlineController::DefaultBindings().GetKeys(Slots);
     Slots.Sort([](const FName& A, const FName& B) { return A.ToString() < B.ToString(); });
-    for (const FName& Slot : Slots)
+    for (const FName& SlotName : Slots)
     {
         // Sticks, triggers read as axes and the mouse stay fixed; only discrete inputs are remapped.
-        const FKey Default = ADeadlineController::DefaultBindings()[Slot];
+        const FKey Default = ADeadlineController::DefaultBindings()[SlotName];
         const bool bFixed = !Default.IsValid() || Default.IsAxis1D() || Default.IsAxis2D() || Default.IsAxis3D();
-        const FString Name = SlotLabel(Slot);
+        const FString Name = SlotLabel(SlotName);
         K::FRow Row;
         Row.Fill(K::Label(K::Plain(Name), Body, Muted), 0.f, 1.f);
-        Row.Add(K::Live([Self, Slot]()
+        Row.Add(K::Live([Self, SlotName]()
         {
             const UDeadlineUI* U = Self.Get();
-            if (U && U->PendingBinding == Slot) return K::Txt(TEXT("Press a key..."));
-            const FKey Key = EffectiveKey(Slot);
+            if (U && U->PendingBinding == SlotName) return K::Txt(TEXT("Press a key..."));
+            const FKey Key = EffectiveKey(SlotName);
             return Key.IsValid() ? Key.GetDisplayName(false) : K::Txt(TEXT("Unbound"));
         }, Body, Ink, true), Gap);
         if (!bFixed)
@@ -155,13 +155,13 @@ TSharedRef<SWidget> UDeadlineUI::BuildSettings()
             Spec.Text = K::Txt(TEXT("Change"));
             Spec.bCentre = true;
             Spec.MinWidth = 120.f;
-            Spec.Selected = [Self, Slot]() { const UDeadlineUI* U = Self.Get(); return U && U->PendingBinding == Slot; };
-            Spec.OnClick = [Self, Slot]()
+            Spec.Selected = [Self, SlotName]() { const UDeadlineUI* U = Self.Get(); return U && U->PendingBinding == SlotName; };
+            Spec.OnClick = [Self, SlotName]()
             {
                 UDeadlineUI* U = Self.Get();
                 if (!U) return;
-                const bool bCancel = U->PendingBinding == Slot;
-                U->PendingBinding = bCancel ? NAME_None : Slot;
+                const bool bCancel = U->PendingBinding == SlotName;
+                U->PendingBinding = bCancel ? NAME_None : SlotName;
                 U->Notice = bCancel ? FString() : FString(TEXT("Press the new key. Escape cancels."));
             };
             Row.Add(K::Button(Ctx, Spec), Gap);

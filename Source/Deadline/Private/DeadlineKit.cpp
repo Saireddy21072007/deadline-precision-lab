@@ -360,15 +360,15 @@ TSharedRef<SWidget> Page(const FText& Title, const FText& Sub, TSharedRef<SWidge
     FColumn Col;
     Col.Add(Label(Title, 44, DeadlineStyle::Ink), 0.f);
     if (!Sub.IsEmpty()) Col.Add(Label(Sub, Lead, DeadlineStyle::Muted, false, true), Tight);
-    Col.Fill(Body, Padding).Add(Footer, Padding);
+    Col.Fill(Body, Edge).Add(Footer, Edge);
     return SNew(SBorder)
         .BorderImage(&B().Scrim)
-        .Padding(FMargin(Padding, Padding * 1.5f))
+        .Padding(FMargin(Edge, Edge * 1.5f))
         .HAlign(HAlign_Center)
         .VAlign(VAlign_Fill)
         [
             SNew(SBox).WidthOverride(TAttribute<FOptionalSize>::CreateLambda([]()
-                { return FOptionalSize(FMath::Min(PageWidth, FMath::Max(480.f, ViewWidth() - Padding * 2.f))); }))
+                { return FOptionalSize(FMath::Min(PageWidth, FMath::Max(480.f, ViewWidth() - Edge * 2.f))); }))
             [Col.Done()]
         ];
 }
